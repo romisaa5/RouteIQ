@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RouteIQ — Delivery Path Optimizer</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header>
+  <div class="brand">
+    <div class="brand-logo">◈</div>
+    <h1>Route<span>IQ</span></h1>
+  </div>
+  <div class="header-tags">
+    <span class="tag active" id="tag-algo">A*</span>
+    <span class="tag">BFS</span>
+    <span class="tag">DFS</span>
+    <span class="tag">Pathfinding</span>
+  </div>
+</header>
+
+<!-- ══════════════ MAIN LAYOUT ══════════════ -->
+<div class="layout">
+
+  <!-- ── MAP CANVAS ── -->
+  <div class="canvas-card">
+    <svg id="main-canvas" width="700" height="516" viewBox="0 0 700 516">
+      <defs>
+        <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+          <circle cx="14" cy="14" r=".9" fill="#22223a" opacity=".7"/>
+        </pattern>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Dot grid background -->
+      <rect width="700" height="516" fill="url(#dots)"/>
+
+      <!-- Drawing layers (populated by renderer.js) -->
+      <g id="edges-layer"></g>
+      <g id="weights-layer"></g>
+      <g id="path-layer"></g>
+      <g id="nodes-layer"></g>
+      <g id="car-layer"></g>
+
+      <!-- Status bar at bottom -->
+      <rect x="0" y="493" width="700" height="23" fill="#111118" opacity=".97"/>
+      <line x1="0" y1="493" x2="700" y2="493" stroke="#22223a" stroke-width="1"/>
+      <circle cx="13"  cy="504" r="4" fill="#16db76"/>
+      <text x="21"  y="508" font-size="9" fill="#6b6b8a" font-family="JetBrains Mono,monospace">Start</text>
+      <circle cx="62"  cy="504" r="4" fill="#f23d5e"/>
+      <text x="70"  y="508" font-size="9" fill="#6b6b8a" font-family="JetBrains Mono,monospace">End</text>
+      <circle cx="108" cy="504" r="4" fill="#8b5cf6"/>
+      <text x="116" y="508" font-size="9" fill="#6b6b8a" font-family="JetBrains Mono,monospace">Visited</text>
+      <circle cx="163" cy="504" r="4" fill="#fbbf24"/>
+      <text x="171" y="508" font-size="9" fill="#6b6b8a" font-family="JetBrains Mono,monospace">Path</text>
+      <text id="result-text" x="690" y="508" font-size="9.5" text-anchor="end"
+            fill="#fbbf24" font-family="JetBrains Mono,monospace"></text>
+    </svg>
+  </div>
+
+  <!-- ── SIDE PANEL ── -->
+  <div class="side-panel">
+
+    <!-- Config card -->
+    <div class="card">
+      <div class="card-header">Configuration</div>
+      <div class="card-body ctrl-row">
+
+        <div>
+          <div class="ctrl-label">Algorithm</div>
+          <select id="algo-sel">
+            <option value="astar">A* — Smartest</option>
+            <option value="bfs">BFS — Breadth First</option>
+            <option value="dfs">DFS — Depth First</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="ctrl-label">Start Node</div>
+          <select id="start-sel">
+            <option value="Warehouse">⬡ Warehouse</option>
+            <option value="Alpha">Alpha</option>
+            <option value="Beta">Beta</option>
+            <option value="Charlie">Charlie</option>
+            <option value="Delta">Delta</option>
+            <option value="Echo">Echo</option>
+            <option value="Foxtrot">Foxtrot</option>
+            <option value="Golf">Golf</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="ctrl-label">End Node</div>
+          <select id="end-sel">
+            <option value="HQ">⬡ HQ</option>
+            <option value="Golf">Golf</option>
+            <option value="Foxtrot">Foxtrot</option>
+            <option value="Echo">Echo</option>
+            <option value="Delta">Delta</option>
+            <option value="Charlie">Charlie</option>
+            <option value="Beta">Beta</option>
+            <option value="Warehouse">⬡ Warehouse</option>
+          </select>
+        </div>
+
+        <div class="speed-row">
+          <label>Speed</label>
+          <input type="range" id="speed-slider" min="100" max="1200" value="600" step="100"/>
+          <span id="speed-val">600ms</span>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-run"   onclick="runAlgo()">▶  Run Pathfinder</button>
+          <button class="btn btn-stop"  onclick="stopAlgo()">◼  Stop</button>
+          <button class="btn btn-reset" onclick="resetAll()">↺  Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats card -->
+    <div class="card">
+      <div class="card-header">Statistics</div>
+      <div class="card-body">
+        <div class="stat-grid">
+          <div class="stat-box full">
+            <div class="stat-key">Algorithm</div>
+            <div class="stat-val highlight" id="s-algo">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-key">Visited</div>
+            <div class="stat-val" id="s-visited">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-key">Path Len</div>
+            <div class="stat-val" id="s-length">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-key">Total Cost</div>
+            <div class="stat-val" id="s-cost">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-key">Time</div>
+            <div class="stat-val" id="s-time">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Log card -->
+    <div class="card">
+      <div class="card-header">Execution Log</div>
+      <div id="log-box">Ready to run...</div>
+    </div>
+
+  </div><!-- /side-panel -->
+</div><!-- /layout -->
+
+<!-- ══════════════ SCRIPTS ══════════════ -->
+<!-- Load order matters: data → algorithms → renderer → app -->
+<script src="data.js"></script>
+<script src="algorithms.js"></script>
+<script src="renderer.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
