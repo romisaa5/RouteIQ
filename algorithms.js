@@ -1,8 +1,4 @@
-// js/algorithms.js — BFS, DFS, A* implementations
 // Each function returns an array of "steps" used for animation.
-// Depends on: data.js (GRAPH, NODE_POS)
-
-/* Euclidean distance heuristic scaled to graph cost units */
 function heuristic(a, b) {
   const [x1, y1] = NODE_POS[a];
   const [x2, y2] = NODE_POS[b];
@@ -12,9 +8,10 @@ function heuristic(a, b) {
 /* ── BFS — Breadth-First Search ──
    Explores layer by layer. Guarantees shortest path by number of hops. */
 function bfs(start, end) {
-  const queue   = [[start, [start]]];
+  //[node, [path]]
+  const queue = [[start, [start]]];
   const visited = new Set();
-  const steps   = [];
+  const steps = [];
 
   while (queue.length) {
     const [node, path] = queue.shift();
@@ -34,9 +31,9 @@ function bfs(start, end) {
 /* ── DFS — Depth-First Search ──
    Dives deep before backtracking. Does NOT guarantee shortest path. */
 function dfs(start, end) {
-  const stack   = [[start, [start]]];
+  const stack = [[start, [start]]];
   const visited = new Set();
-  const steps   = [];
+  const steps = [];
 
   while (stack.length) {
     const [node, path] = stack.pop();
@@ -53,16 +50,15 @@ function dfs(start, end) {
   return steps;
 }
 
-/* ── A* — A-Star Search ──
-   Uses g (real cost) + h (heuristic) to find the cheapest path first. */
+/* ── A* — A-Star Search ──*/
 function astar(start, end) {
   // heap entry: [f, g, node, path]
-  let heap    = [[heuristic(start, end), 0, start, [start]]];
+  let heap = [[heuristic(start, end), 0, start, [start]]];
   const visited = new Set();
-  const steps   = [];
+  const steps = [];
 
   while (heap.length) {
-    heap.sort((a, b) => a[0] - b[0]);            // min-heap by f
+    heap.sort((a, b) => a[0] - b[0]);
     const [f, g, node, path] = heap.shift();
 
     if (visited.has(node)) continue;
